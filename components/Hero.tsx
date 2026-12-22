@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Icon } from "./Icon";
 import { useQuote } from "./QuoteProvider";
-import { site, testimonials } from "@/data/site";
+import { site } from "@/data/site";
+import type { ReviewSummary } from "@/lib/googleReviews";
 import { CountUp } from "./CountUp";
 import { Bubbles } from "./Bubbles";
 import { Sparkle } from "./Sparkle";
@@ -14,14 +15,17 @@ const trustPoints = [
   { icon: "leaf", label: "Gentle products" },
 ];
 
-const stats = [
-  { end: testimonials.length, suffix: "", label: "Five-star reviews" },
-  { end: 30, suffix: "km", label: "Service radius" },
-  { end: 100, suffix: "%", label: "Satisfaction focus" },
-];
-
-export function Hero() {
+export function Hero({ reviewSummary }: { reviewSummary: ReviewSummary }) {
   const { open } = useQuote();
+  const stats = [
+    {
+      end: reviewSummary.total,
+      suffix: "",
+      label: reviewSummary.allFiveStar ? "Five-star reviews" : "Client reviews",
+    },
+    { end: 30, suffix: "km", label: "Service radius" },
+    { end: 100, suffix: "%", label: "Satisfaction focus" },
+  ];
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // Subtle pointer parallax on the hero card - desktop / fine-pointer only, so
@@ -170,7 +174,8 @@ export function Hero() {
               ))}
             </div>
             <p className="mt-1 text-sm font-semibold">
-              <CountUp end={testimonials.length} /> five-star reviews
+              <CountUp end={reviewSummary.total} />{" "}
+              {reviewSummary.allFiveStar ? "five-star reviews" : "reviews"}
             </p>
             <p className="text-xs text-charcoal/60 dark:text-cream/60">
               Trusted by local homes

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { testimonials } from "@/data/site";
+import { testimonials, type Testimonial } from "@/data/site";
+import type { ReviewSummary } from "@/lib/googleReviews";
 import { Icon } from "./Icon";
 import { Marquee } from "./Marquee";
 
@@ -25,7 +26,8 @@ function Review({
   service,
   timeAgo,
   rating,
-}: (typeof testimonials)[number]) {
+  source = "Airtasker",
+}: Testimonial) {
   return (
     <figure className="card break-inside-avoid">
       <Stars count={rating} />
@@ -33,21 +35,43 @@ function Review({
         &ldquo;{quote}&rdquo;
       </blockquote>
       <figcaption className="mt-5 border-t border-black/5 pt-4 dark:border-white/10">
-        <p className="font-semibold">{name}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-semibold">{name}</p>
+          <span className="flex-none rounded-full bg-emerald/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald dark:bg-white/10 dark:text-sage-light">
+            {source}
+          </span>
+        </div>
         <p className="text-xs text-charcoal/60 dark:text-cream/60">
-          {service} · {timeAgo}
+          {[service, timeAgo].filter(Boolean).join(" · ")}
         </p>
       </figcaption>
     </figure>
   );
 }
 
-export function Testimonials() {
-  const [expanded, setExpanded] = useState(false);
-  const hasMore = testimonials.length > PREVIEW_COUNT;
+// Alternate Google and Airtasker reviews so both show up in the preview.
+function interleave(a: Testimonial[], b: Testimonial[]): Testimonial[] {
+  const out: Testimonial[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i]) out.push(a[i]);
+    if (b[i]) out.push(b[i]);
+  }
+  return out;
+}
 
-  const preview = testimonials.slice(0, PREVIEW_COUNT);
-  const rest = testimonials.slice(PREVIEW_COUNT);
+export function Testimonials({
+  extra,
+  summary,
+}: {
+  extra: Testimonial[];
+  summary: ReviewSummary;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const all = interleave(extra, testimonials);
+  const hasMore = all.length > PREVIEW_COUNT;
+
+  const preview = all.slice(0, PREVIEW_COUNT);
+  const rest = all.slice(PREVIEW_COUNT);
 
   return (
     <section id="testimonials" className="section">
@@ -55,14 +79,28 @@ export function Testimonials() {
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Client Reviews</p>
           <h2 className="heading-lg mt-3">
-            {testimonials.length} five-star reviews &amp; counting
+            {summary.total}{" "}
+            {summary.allFiveStar ? "five-star reviews" : "reviews"} &amp;
+            counting
           </h2>
           <div className="mt-4 flex items-center justify-center gap-2">
             <Stars count={5} />
             <span className="text-sm font-medium text-charcoal/60 dark:text-cream/60">
-              Verified Airtasker feedback
+              {summary.googleCount > 0
+                ? "Verified Google and Airtasker feedback"
+                : "Verified Airtasker feedback"}
             </span>
           </div>
+          {summary.googleUrl && (
+            <a
+              href={summary.googleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block text-sm font-semibold text-emerald underline-offset-4 hover:underline dark:text-sage-light"
+            >
+              See our reviews on Google
+            </a>
+          )}
         </div>
 
       </div>
@@ -76,7 +114,7 @@ export function Testimonials() {
         {/* Always-visible preview (first three) */}
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {preview.map((t) => (
-            <Review key={t.name} {...t} />
+            <Review key={t.name + t.timeAgo} {...t} />
           ))}
         </div>
 
@@ -95,7 +133,7 @@ export function Testimonials() {
               <div className="min-h-0">
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {rest.map((t) => (
-                    <Review key={t.name} {...t} />
+                    <Review key={t.name + t.timeAgo} {...t} />
                   ))}
                 </div>
               </div>
@@ -117,7 +155,7 @@ export function Testimonials() {
               >
                 {expanded
                   ? "Show fewer reviews"
-                  : `Show all ${testimonials.length} reviews`}
+                  : `Show all ${all.length} reviews`}
                 <Icon
                   name="chevronDown"
                   className={`h-4 w-4 transition-transform duration-300 ${

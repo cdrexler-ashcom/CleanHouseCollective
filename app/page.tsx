@@ -16,8 +16,14 @@ import { Footer } from "@/components/Footer";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { Reveal } from "@/components/Reveal";
 import { SectionDivider } from "@/components/SectionDivider";
+import { testimonials } from "@/data/site";
+import { getGoogleReviews, summarise } from "@/lib/googleReviews";
 
-export default function Home() {
+export default async function Home() {
+  // Google reviews are cached and optional (null until the env vars are set).
+  const google = await getGoogleReviews();
+  const summary = summarise(testimonials.length, google);
+
   return (
     // QuoteProvider makes the questionnaire modal available to every CTA on the page.
     <QuoteProvider>
@@ -25,7 +31,7 @@ export default function Home() {
       <ScrollProgress />
       <Navbar />
       <main>
-        <Hero />
+        <Hero reviewSummary={summary} />
 
         {/* Below-the-fold sections gently reveal as they enter the viewport,
             with animated emblem dividers punctuating the transitions. */}
@@ -60,7 +66,7 @@ export default function Home() {
         <SectionDivider />
 
         <Reveal>
-          <Testimonials />
+          <Testimonials extra={google?.reviews ?? []} summary={summary} />
         </Reveal>
 
         <SectionDivider />

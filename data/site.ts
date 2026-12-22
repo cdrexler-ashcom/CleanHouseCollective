@@ -190,6 +190,8 @@ export type Testimonial = {
   service: string;
   timeAgo: string;
   rating: number;
+  /** Where the review was left. Defaults to Airtasker when omitted. */
+  source?: "Google" | "Airtasker";
 };
 
 export const testimonials: Testimonial[] = [

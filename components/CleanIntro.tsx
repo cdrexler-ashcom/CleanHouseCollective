@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { site } from "@/data/site";
+import { LogoMark } from "./LogoMark";
 
 const PASSES = 2;
 // Keep in sync with the timing variables in globals.css (.chc-intro).
@@ -9,10 +11,10 @@ const TOTAL_MS = 1750;
 // fallback (counted from when the animation is released) in case that event
 // never fires.
 const PHONE_FALLBACK_MS = 3500;
-// Phones wait until the page is actually visible, then this long for the
-// browser to finish its own transition (opening from Google, in-app views and
-// tab switches animate in while the page is already "visible").
-const PHONE_SETTLE_MS = 450;
+// Phones wait until the page is reported visible, then this long with the logo
+// showing before the mop starts. Browsers can report "visible" well before the
+// screen appears (opening from Google, in-app views, tab switches).
+const PHONE_SETTLE_MS = 2000;
 
 // A round string-mop head: two rings of strands radiating from the hub. The
 // uneven lengths give the shaggy outline. Lengths are % of the head diameter.
@@ -75,6 +77,11 @@ export function CleanIntro() {
       let released = false;
       let settle: number | undefined;
       let fallback: number | undefined;
+      // This effect now owns the release, so cancel the timer from layout.tsx:
+      // it would start the mop even if the page were still hidden. Re-adding
+      // the class covers React running this effect twice in development.
+      window.clearTimeout((window as any).__chcWaitTimer);
+      root.classList.add("chc-wait");
       const release = () => {
         if (released) return;
         released = true;
@@ -148,6 +155,13 @@ export function CleanIntro() {
 
   return (
     <div className="chc-intro" aria-hidden="true">
+      {/* Phones only: shown while the mop is held, fades out as it starts. */}
+      <div className="chc-splash">
+        <span className="chc-splash-mark">
+          <LogoMark />
+        </span>
+        <span className="chc-splash-name">{site.name}</span>
+      </div>
       {Array.from({ length: PASSES }, (_, i) => {
         const rtl = i % 2 === 1;
         const last = i === PASSES - 1;
